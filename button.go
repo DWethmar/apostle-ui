@@ -15,6 +15,8 @@ type Button struct {
 	onClick  func()
 	disabled bool
 	selected bool
+	face     color.Color // set by Colors: this button's own face, over the theme's
+	edge     color.Color // and the side of its raise
 }
 
 // NewButton creates a button. onClick may be nil.
@@ -34,6 +36,10 @@ func (b *Button) SetDisabled(d bool) *Button { b.disabled = d; return b }
 // SetSelected marks the button as the chosen one, e.g. the active tool in a
 // toolbar. It is drawn in the theme's ButtonSelected color.
 func (b *Button) SetSelected(s bool) *Button { b.selected = s; return b }
+
+// Colors gives this button a face and edge colour of its own, e.g. red for one that deletes,
+// in place of the theme's background, hover and pressed colours and its ButtonEdge.
+func (b *Button) Colors(face, edge color.Color) *Button { b.face, b.edge = face, edge; return b }
 
 // Selected reports whether the button is marked as selected.
 func (b *Button) Selected() bool { return b.selected }
@@ -64,12 +70,16 @@ func (b *Button) draw(th *Theme, dst *ebiten.Image, st *drawState) {
 	case hover:
 		bg = th.ButtonHover
 	}
+	edgeColor := th.ButtonEdge
+	if b.face != nil {
+		bg, edgeColor = b.face, b.edge
+	}
 	// A raised button's face sits ButtonDepth above its edge; pressed, it sinks onto the
 	// edge, leaving a gap above it.
 	face := b.rect
 	if d := th.ButtonDepth; d > 0 {
 		edge := image.Rect(face.Min.X, face.Min.Y+d, face.Max.X, face.Max.Y)
-		th.buttonShape(dst, edge, th.ButtonEdge)
+		th.buttonShape(dst, edge, edgeColor)
 		face.Max.Y -= d
 		if pressed {
 			face = face.Add(image.Pt(0, d))
