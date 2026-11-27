@@ -1,5 +1,7 @@
 package ui
 
+import "image/color"
+
 // Modal is a dialog shown in the middle of the screen above everything else.
 // While a modal is open it takes all input: the game and the elements behind
 // it receive no clicks.
@@ -47,6 +49,17 @@ func (m *Modal) AddButton(label string, onClick func()) *Modal {
 		m.Close()
 	}))
 	m.buttons.SetVisible(true)
+	return m
+}
+
+// ButtonColors gives the button AddButton added last a face and edge colour of its own, as
+// Button.Colors does, e.g. red for one that deletes. With no button yet it does nothing.
+func (m *Modal) ButtonColors(face, edge color.Color) *Modal {
+	if n := len(m.buttons.children); n > 0 {
+		if b, ok := m.buttons.children[n-1].(*Button); ok {
+			b.Colors(face, edge)
+		}
+	}
 	return m
 }
 
