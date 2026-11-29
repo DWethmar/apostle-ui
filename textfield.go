@@ -64,6 +64,14 @@ func (f *TextField) SetText(s string) *TextField {
 	return f
 }
 
+// Insert puts s at the caret, as typing it would: line breaks dropped, cut to
+// fit MaxLength, and OnChange called. For a paste: the game reads the clipboard.
+func (f *TextField) Insert(s string) *TextField {
+	f.composer.Confirm()
+	f.insert(s)
+	return f
+}
+
 // Text returns the typed text, without any half-composed input.
 func (f *TextField) Text() string { return f.text }
 

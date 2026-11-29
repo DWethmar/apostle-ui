@@ -83,6 +83,20 @@ func TestFieldEditingKeys(t *testing.T) {
 	}
 }
 
+// Insert goes in at the caret, and typing goes on after it.
+func TestFieldInsert(t *testing.T) {
+	f := NewTextField("")
+	u := fieldUI(t, f)
+	u.Focus(f)
+	u.HandleInput(Input{Text: "ad"})
+	u.HandleInput(Input{Left: true})
+	f.Insert("b\n")
+	u.HandleInput(Input{Text: "c"})
+	if f.Text() != "abcd" || f.caret != 3 {
+		t.Fatalf("text %q caret %d, want abcd caret 3", f.Text(), f.caret)
+	}
+}
+
 func TestFieldMaxLengthAndSingleLine(t *testing.T) {
 	f := NewTextField("").MaxLength(4)
 	u := fieldUI(t, f)
