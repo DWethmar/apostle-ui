@@ -97,6 +97,7 @@ func (m *Modal) Close() {
 	}
 	m.ui = nil
 	u.pressed = nil
+	layoutGen++
 	if m.onClose != nil {
 		m.onClose()
 	}

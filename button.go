@@ -25,7 +25,7 @@ func NewButton(label string, onClick func()) *Button {
 }
 
 // SetLabel changes the button's text.
-func (b *Button) SetLabel(s string) *Button { b.label = s; return b }
+func (b *Button) SetLabel(s string) *Button { set(&b.label, s); return b }
 
 // Label returns the button's text.
 func (b *Button) Label() string { return b.label }

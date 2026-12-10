@@ -484,3 +484,49 @@ func TestButtonDepth(t *testing.T) {
 		t.Fatalf("pressing the edge clicked %d times, want 1", n)
 	}
 }
+
+// A hidden text is not laid out, so new spans must not be matched to the lines of the old ones.
+func TestSetSpansWhileHidden(t *testing.T) {
+	u := newTestUI()
+	txt := NewText("ab")
+	u.Place(NewPanel(txt), TopLeft, 0, 0)
+	u.HandleInput(Input{})
+
+	txt.SetSpans(NewSpan("cd"))
+	txt.SetVisible(false)
+	u.HandleInput(Input{})
+	txt.SetSpans(NewSpan("cd")) // the same words again: it panicked on the lines of "ab"
+	txt.SetVisible(true)
+	u.HandleInput(Input{})
+	if got := txt.lines[0].runs[0].text; got != "cd" {
+		t.Fatalf("shown again it says %q, want cd", got)
+	}
+}
+
+func TestLayoutOnlyOnChange(t *testing.T) {
+	u := newTestUI()
+	txt := NewText("ab")
+	u.Place(NewPanel(txt), TopLeft, 0, 0)
+	u.HandleInput(Input{})
+	gen := layoutGen
+	w := txt.Bounds().Dx()
+
+	// Setting what is already there, or spans that differ only in colour, needs no layout.
+	red := color.RGBA{0xff, 0, 0, 0xff}
+	txt.SetText("ab")
+	txt.SetSpans(NewSpan("ab").Color(red))
+	NewSpan("cd").Highlight(red).SetText("ef") // a span still being built moves nothing
+	if layoutGen != gen {
+		t.Fatalf("layoutGen moved from %d to %d with nothing changed", gen, layoutGen)
+	}
+	if got := txt.lines[0].runs[0].span.color; got != red {
+		t.Fatalf("run keeps the old span: colour %v", got)
+	}
+	u.HandleInput(Input{})
+
+	txt.SetText("abcdef")
+	u.HandleInput(Input{})
+	if txt.Bounds().Dx() <= w {
+		t.Fatalf("text did not grow: %d, was %d", txt.Bounds().Dx(), w)
+	}
+}

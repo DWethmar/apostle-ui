@@ -45,10 +45,23 @@ func (n *node) base() *node { return n }
 func (n *node) Bounds() image.Rectangle { return n.rect }
 
 // SetVisible shows or hides the element. A hidden element takes up no space.
-func (n *node) SetVisible(v bool) { n.hidden = !v }
+func (n *node) SetVisible(v bool) { set(&n.hidden, !v) }
 
 // Visible reports whether the element is shown.
 func (n *node) Visible() bool { return !n.hidden }
+
+// layoutGen counts changes that can move or resize something. A UI lays out
+// again only when it has moved on since its last layout, so setters that are
+// called every frame with the same value cost nothing.
+var layoutGen uint64
+
+// set assigns v to *p and, if that changed it, asks every UI for a new layout.
+func set[T comparable](p *T, v T) {
+	if *p != v {
+		*p = v
+		layoutGen++
+	}
+}
 
 // Align positions content inside the space it is given.
 type Align int

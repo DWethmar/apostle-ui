@@ -79,7 +79,7 @@ func (f *TextField) Text() string { return f.text }
 func (f *TextField) SetPlaceholder(s string) *TextField { f.placeholder = s; return f }
 
 // Width sets the field's width in pixels, overriding the theme's FieldWidth.
-func (f *TextField) Width(n int) *TextField { f.width = n; return f }
+func (f *TextField) Width(n int) *TextField { set(&f.width, n); return f }
 
 // MaxLength limits how many characters can be typed. 0 means no limit.
 func (f *TextField) MaxLength(n int) *TextField { f.maxLen = n; return f }

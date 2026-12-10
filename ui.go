@@ -45,6 +45,11 @@ type UI struct {
 	cursor  image.Point
 	pressed clickable  // what the current press started on
 	focused *TextField // the field that has the keyboard, or nil
+
+	// What the last layout was made for: it holds until one of them changes.
+	laidGen    uint64
+	laidScreen image.Point
+	laidTheme  Theme
 }
 
 type placement struct {
@@ -63,11 +68,13 @@ func (u *UI) placementOf(e Element) *placement {
 	}
 	p := &placement{el: e}
 	u.placed = append(u.placed, p)
+	layoutGen++
 	return p
 }
 
 // New creates a UI with the default theme.
 func New() *UI {
+	layoutGen++ // so the new UI lays out at least once
 	return &UI{Theme: DefaultTheme(), cursor: image.Pt(-1, -1)}
 }
 
@@ -76,6 +83,9 @@ func New() *UI {
 // Placing an element that is already placed moves it.
 func (u *UI) Place(e Element, a Anchor, marginX, marginY int) {
 	p := u.placementOf(e)
+	if p.at != nil || p.anchor != a || p.marginX != marginX || p.marginY != marginY {
+		layoutGen++
+	}
 	p.anchor, p.marginX, p.marginY, p.at = a, marginX, marginY, nil
 }
 
@@ -86,12 +96,16 @@ func (u *UI) Place(e Element, a Anchor, marginX, marginY int) {
 func (u *UI) PlaceAt(e Element, x, y int) {
 	p := u.placementOf(e)
 	at := image.Pt(x, y)
+	if p.at == nil || *p.at != at {
+		layoutGen++
+	}
 	p.at = &at
 }
 
 // Remove takes a placed element off the screen.
 func (u *UI) Remove(e Element) {
 	u.placed = slices.DeleteFunc(u.placed, func(p *placement) bool { return p.el == e })
+	layoutGen++
 }
 
 // Open shows m on top of everything else. Opening a modal that is already
@@ -102,6 +116,7 @@ func (u *UI) Open(m *Modal) *Modal {
 	}
 	m.ui = u
 	u.modals = append(u.modals, m)
+	layoutGen++
 	u.pressed = nil
 	u.Blur() // a field under the modal must not keep typing
 	return m
@@ -114,6 +129,7 @@ func (u *UI) Focus(f *TextField) {
 		return
 	}
 	u.Blur()
+	layoutGen++ // layout checks the field is on screen
 	if f != nil {
 		u.focused = f
 		f.focused = true
@@ -367,6 +383,12 @@ func (u *UI) top() *Modal {
 func (u *UI) layout() {
 	th := &u.Theme
 	f := u.focused
+	// Nothing changed since the last layout (a field that lost its input
+	// method session must still be blurred by it).
+	if u.laidGen == layoutGen && u.laidScreen == u.screen && u.laidTheme == u.Theme && (f == nil || f.focused) {
+		return
+	}
+	u.laidGen, u.laidScreen, u.laidTheme = layoutGen, u.screen, u.Theme
 	if f != nil {
 		f.arranged = false
 	}

@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -25,13 +26,20 @@ type Span struct {
 	highlight color.Color
 	face      text.Face
 	onClick   func()
+	laid      bool // in a Text that was laid out: a change to it needs a new layout
 }
 
 // NewSpan creates a span of text.
 func NewSpan(s string) *Span { return &Span{text: s} }
 
 // SetText changes the span's text. Safe to call every frame.
-func (s *Span) SetText(t string) *Span { s.text = t; return s }
+func (s *Span) SetText(t string) *Span {
+	if s.text != t {
+		s.text = t
+		s.relayout()
+	}
+	return s
+}
 
 // Text returns the span's text.
 func (s *Span) Text() string { return s.text }
@@ -40,11 +48,31 @@ func (s *Span) Text() string { return s.text }
 func (s *Span) Color(c color.Color) *Span { s.color = c; return s }
 
 // Highlight draws a background color behind the span.
-func (s *Span) Highlight(c color.Color) *Span { s.highlight = c; return s }
+func (s *Span) Highlight(c color.Color) *Span {
+	if (s.highlight == nil) != (c == nil) { // only whether it has one takes room
+		s.relayout()
+	}
+	s.highlight = c
+	return s
+}
 
 // Font sets the span's font, overriding its Text's font and the theme. Spans
 // of different sizes on one line share a baseline.
-func (s *Span) Font(f text.Face) *Span { s.face = f; return s }
+func (s *Span) Font(f text.Face) *Span {
+	if s.face != f {
+		s.face = f
+		s.relayout()
+	}
+	return s
+}
+
+// relayout asks for a new layout if the span is on screen. A span still being
+// built, as every frame's new spans are, moves nothing.
+func (s *Span) relayout() {
+	if s.laid {
+		layoutGen++
+	}
+}
 
 // OnClick makes the span clickable. Unless it has its own Color it is drawn
 // in the theme's Link color, and it is underlined while the pointer is over it.
@@ -104,10 +132,11 @@ func NewRichText(spans ...*Span) *Text { return &Text{spans: spans} }
 // SetText replaces the content with plain text. Safe to call every frame.
 func (t *Text) SetText(s string) *Text {
 	if len(t.spans) == 1 && t.spans[0].plain() {
-		t.spans[0].text = s // already plain: reuse the span
+		t.spans[0].SetText(s) // already plain: reuse the span
 		return t
 	}
 	t.spans = []*Span{NewSpan(s)}
+	layoutGen++
 	return t
 }
 
@@ -121,10 +150,44 @@ func (t *Text) Text() string {
 }
 
 // SetSpans replaces the content with styled spans.
-func (t *Text) SetSpans(spans ...*Span) *Text { t.spans = spans; return t }
+// Spans that only change colour or click handler, as when they are built
+// afresh every frame, keep the text's layout. Safe to call every frame.
+func (t *Text) SetSpans(spans ...*Span) *Text {
+	if !sameLayout(t.spans, spans) {
+		t.spans = spans
+		t.lines = nil // they are the old spans': a hidden text is not laid out before the next call
+		layoutGen++
+		return t
+	}
+	// The same words in the same fonts: keep the lines, pointed at the new spans.
+	for i := range t.lines {
+		for j := range t.lines[i].runs {
+			r := &t.lines[i].runs[j]
+			r.span = spans[slices.Index(t.spans, r.span)]
+		}
+	}
+	t.spans = spans
+	t.markLaid()
+	return t
+}
+
+// sameLayout reports whether spans b lay out exactly as spans a do. A span
+// that is in a list twice is never the same, as runs are matched by span.
+func sameLayout(a, b []*Span) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i].text != b[i].text || a[i].face != b[i].face || (a[i].highlight == nil) != (b[i].highlight == nil) ||
+			slices.Index(a, a[i]) != i || slices.Index(b, b[i]) != i {
+			return false
+		}
+	}
+	return true
+}
 
 // Add appends spans.
-func (t *Text) Add(spans ...*Span) *Text { t.spans = append(t.spans, spans...); return t }
+func (t *Text) Add(spans ...*Span) *Text { t.spans = append(t.spans, spans...); layoutGen++; return t }
 
 // Spans returns the text's spans.
 func (t *Text) Spans() []*Span { return t.spans }
@@ -134,7 +197,7 @@ func (t *Text) Color(c color.Color) *Text { t.color = c; return t }
 
 // Font sets the font of every span that has no font of its own, overriding
 // the theme.
-func (t *Text) Font(f text.Face) *Text { t.face = f; return t }
+func (t *Text) Font(f text.Face) *Text { set(&t.face, f); return t }
 
 // Shadow draws a copy of the text in color c behind it, dx pixels right and dy
 // down, so it stays readable on a busy background. Highlighted spans get none:
@@ -172,6 +235,13 @@ func (t *Text) measure(th *Theme, maxW int) image.Point {
 func (t *Text) arrange(th *Theme, r image.Rectangle) {
 	t.rect = r
 	t.lines = layoutText(t.spans, t.defaultFace(th), r.Dx(), th.HighlightPadding)
+	t.markLaid()
+}
+
+func (t *Text) markLaid() {
+	for _, s := range t.spans {
+		s.laid = true
+	}
 }
 
 // runRect is where a run sits on screen: its width, and the full line height.

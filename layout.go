@@ -34,28 +34,29 @@ func Row(children ...Element) *Stack {
 // Add appends children.
 func (s *Stack) Add(children ...Element) *Stack {
 	s.children = append(s.children, children...)
+	layoutGen++
 	return s
 }
 
 // Clear removes all children.
-func (s *Stack) Clear() *Stack { s.children = nil; return s }
+func (s *Stack) Clear() *Stack { s.children = nil; layoutGen++; return s }
 
 // Children returns the stack's children.
 func (s *Stack) Children() []Element { return s.children }
 
 // Gap sets the space between children, overriding the theme.
-func (s *Stack) Gap(n int) *Stack { s.gap = n; return s }
+func (s *Stack) Gap(n int) *Stack { set(&s.gap, n); return s }
 
 // Width fixes the stack's width; text inside wraps to fit.
-func (s *Stack) Width(n int) *Stack { s.width = n; return s }
+func (s *Stack) Width(n int) *Stack { set(&s.width, n); return s }
 
 // Align sets how children are placed across the stack: horizontally in a
 // column, vertically in a row.
-func (s *Stack) Align(a Align) *Stack { s.align = a; return s }
+func (s *Stack) Align(a Align) *Stack { set(&s.align, a); return s }
 
 // Justify sets where children are placed along the stack when there is spare
 // room, e.g. Justify(End) pushes a row's children to the right.
-func (s *Stack) Justify(a Align) *Stack { s.justify = a; return s }
+func (s *Stack) Justify(a Align) *Stack { set(&s.justify, a); return s }
 
 func (s *Stack) gapFor(th *Theme) int {
 	if s.gap < 0 {
@@ -226,7 +227,7 @@ func (p *Panel) Clear() *Panel { p.body.Clear(); return p }
 func (p *Panel) Children() []Element { return p.body.Children() }
 
 // Width fixes the panel's outer width; text inside wraps to fit.
-func (p *Panel) Width(n int) *Panel { p.width = n; return p }
+func (p *Panel) Width(n int) *Panel { set(&p.width, n); return p }
 
 // Gap sets the space between children, overriding the theme.
 func (p *Panel) Gap(n int) *Panel { p.body.Gap(n); return p }
@@ -236,7 +237,7 @@ func (p *Panel) Gap(n int) *Panel { p.body.Gap(n); return p }
 func (p *Panel) Align(a Align) *Panel { p.body.Align(a); return p }
 
 // Padding sets the space between the panel's edge and its children.
-func (p *Panel) Padding(n int) *Panel { p.pad = n; return p }
+func (p *Panel) Padding(n int) *Panel { set(&p.pad, n); return p }
 
 // Background sets the fill color, overriding the theme.
 func (p *Panel) Background(c color.Color) *Panel { p.background = c; return p }
@@ -249,7 +250,7 @@ func (p *Panel) Radius(n int) *Panel { p.radius = n; return p }
 
 // BorderWidth sets how thick the border is in pixels, overriding the theme. 0 draws
 // no border. The border is drawn inside the panel, over its padding.
-func (p *Panel) BorderWidth(n int) *Panel { p.borderW = n; return p }
+func (p *Panel) BorderWidth(n int) *Panel { set(&p.borderW, n); return p }
 
 func (p *Panel) padFor(th *Theme) int { return orTheme(p.pad, th.Padding) }
 

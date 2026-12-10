@@ -20,13 +20,13 @@ type Image struct {
 func NewImage(img *ebiten.Image) *Image { return &Image{img: img} }
 
 // SetImage changes the image. Safe to call every frame.
-func (i *Image) SetImage(img *ebiten.Image) *Image { i.img = img; return i }
+func (i *Image) SetImage(img *ebiten.Image) *Image { set(&i.img, img); return i }
 
 // Image returns the image shown, or nil.
 func (i *Image) Image() *ebiten.Image { return i.img }
 
 // Size scales the image to w x h pixels. 0, 0 goes back to its own size.
-func (i *Image) Size(w, h int) *Image { i.size = image.Pt(w, h); return i }
+func (i *Image) Size(w, h int) *Image { set(&i.size, image.Pt(w, h)); return i }
 
 func (i *Image) measure(_ *Theme, _ int) image.Point {
 	switch {
