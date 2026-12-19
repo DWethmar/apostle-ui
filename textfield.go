@@ -72,6 +72,16 @@ func (f *TextField) Insert(s string) *TextField {
 	return f
 }
 
+// Caret returns the caret's place in Text, as a byte offset.
+func (f *TextField) Caret() int { return f.caret }
+
+// SetCaret moves the caret to byte offset i of the text, or to the nearest end.
+func (f *TextField) SetCaret(i int) *TextField {
+	f.composer.Confirm()
+	f.caret = min(max(i, 0), len(f.text))
+	return f
+}
+
 // Text returns the typed text, without any half-composed input.
 func (f *TextField) Text() string { return f.text }
 
