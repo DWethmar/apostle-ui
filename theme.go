@@ -52,6 +52,9 @@ type Theme struct {
 	ButtonSelected   color.Color // a button marked with SetSelected
 	ButtonText       color.Color
 	ButtonDisabled   color.Color // label color of a disabled button
+	// ButtonOff switches a disabled button off: its face, whatever its colour, goes most of the
+	// way to this one and lies flat on the table, not raised. nil only recolours its label.
+	ButtonOff color.Color
 	// ButtonDepth raises buttons: the face sits this many pixels above a ButtonEdge
 	// strip, and sinks onto it while pressed. 0 is flat.
 	ButtonDepth int

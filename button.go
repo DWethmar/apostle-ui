@@ -30,7 +30,7 @@ func (b *Button) SetLabel(s string) *Button { set(&b.label, s); return b }
 // Label returns the button's text.
 func (b *Button) Label() string { return b.label }
 
-// SetDisabled greys the button out and stops it reacting to clicks.
+// SetDisabled greys the button out (Theme.ButtonDisabled, Theme.ButtonOff) and stops it reacting to clicks.
 func (b *Button) SetDisabled(d bool) *Button { b.disabled = d; return b }
 
 // SetSelected marks the button as the chosen one, e.g. the active tool in a
@@ -77,7 +77,10 @@ func (b *Button) draw(th *Theme, dst *ebiten.Image, st *drawState) {
 	// A raised button's face sits ButtonDepth above its edge; pressed, it sinks onto the
 	// edge, leaving a gap above it.
 	face := b.rect
-	if d := th.ButtonDepth; d > 0 {
+	if b.disabled && th.ButtonOff != nil {
+		bg = fade(bg, th.ButtonOff)
+		face.Min.Y += th.ButtonDepth
+	} else if d := th.ButtonDepth; d > 0 {
 		edge := image.Rect(face.Min.X, face.Min.Y+d, face.Max.X, face.Max.Y)
 		th.buttonShape(dst, edge, edgeColor)
 		face.Max.Y -= d
@@ -90,6 +93,14 @@ func (b *Button) draw(th *Theme, dst *ebiten.Image, st *drawState) {
 	x := face.Min.X + Center.offset(face.Dx(), th.textWidth(b.label))
 	y := face.Min.Y + Center.offset(face.Dy(), th.lineHeight())
 	drawString(dst, th.Face, b.label, x, y, fg)
+}
+
+// fade is c, 70% of the way to the colour to.
+func fade(c, to color.Color) color.Color {
+	r, g, b, a := c.RGBA()
+	r2, g2, b2, a2 := to.RGBA()
+	mix := func(x, y uint32) uint16 { return uint16((3*x + 7*y) / 10) }
+	return color.RGBA64{mix(r, r2), mix(g, g2), mix(b, b2), mix(a, a2)}
 }
 
 // buttonShape fills r in c, with the theme's button corners and border.
